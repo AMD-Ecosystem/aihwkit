@@ -8,8 +8,9 @@
 
 import os
 import re
+import sys
 from importlib import metadata
-from typing import Any, List
+from typing import Any, List, Tuple
 
 from setuptools import find_packages
 from skbuild import setup
@@ -24,22 +25,61 @@ INSTALL_REQUIRES = [
     "protobuf>=4.21.6",
 ]
 
+# Revision of the ROCm packages of this version; a fix release increases it.
+ROCM_REVISION = 0
+
+
+def is_hip_build() -> bool:
+    """Whether ``USE_HIP`` is on, from ``-DUSE_HIP=`` if given, else the environment."""
+    value = os.getenv("USE_HIP", "")
+    for arg in sys.argv:
+        match = re.match(r"-DUSE_HIP(:\w+)?=(.*)", arg)
+        if match:
+            value = match.group(2)
+    return value.upper() in ("ON", "1", "TRUE", "YES", "Y")
+
+
+# Read before scikit-build removes the CMake arguments from sys.argv.
+HIP_BUILD = is_hip_build()
+
+
+def get_rocm_version() -> Tuple[str, bool]:
+    """Get the ``<major>.<minor>`` of the ROCm the build uses, and whether it
+    comes from the ROCm Python packages (else from ``$ROCM_PATH``, default
+    ``/opt/rocm``)."""
+    try:
+        version = metadata.version("rocm")
+        from_packages = True
+    except metadata.PackageNotFoundError:
+        version_path = os.path.join(os.getenv("ROCM_PATH", "/opt/rocm"), ".info", "version")
+        try:
+            with open(version_path, encoding="utf-8") as version_file:
+                version = version_file.read().strip()
+        except OSError as error:
+            raise RuntimeError(
+                f"Cannot find the ROCm version: no rocm Python package and no {version_path}"
+            ) from error
+        from_packages = False
+    match = re.match(r"(\d+)\.(\d+)", version)
+    if not match:
+        raise RuntimeError(f"Cannot parse the ROCm version {version!r}")
+    return f"{match.group(1)}.{match.group(2)}", from_packages
+
 
 def get_version() -> str:
-    """Get the package version, with a ``+cu<AIHWKIT_CUDA_VERSION>`` or
-    ``+rocm<AIHWKIT_ROCM_VERSION>`` label if one of them is set."""
+    """Get the package version, with a ``+cu<AIHWKIT_CUDA_VERSION>`` label if that is
+    set, or a ``+rocm<major>.<minor>.amd<ROCM_REVISION>`` label for a HIP build."""
     version_path = os.path.join(os.path.dirname(__file__), "src", "aihwkit", "VERSION.txt")
     with open(version_path, encoding="utf-8") as version_file:
         version = version_file.read().strip()
 
     cuda_version = os.getenv("AIHWKIT_CUDA_VERSION")
-    rocm_version = os.getenv("AIHWKIT_ROCM_VERSION")
-    if cuda_version and rocm_version:
-        raise ValueError("Set only one of AIHWKIT_CUDA_VERSION and AIHWKIT_ROCM_VERSION")
+    if cuda_version and HIP_BUILD:
+        raise ValueError("AIHWKIT_CUDA_VERSION is set for a HIP build")
     if cuda_version:
         version = f"{version}+cu{cuda_version}"
-    elif rocm_version:
-        version = f"{version}+rocm{rocm_version}"
+    elif HIP_BUILD:
+        version = f"{version}+rocm{get_rocm_version()[0]}.amd{ROCM_REVISION}"
 
     return version
 
@@ -47,17 +87,19 @@ def get_version() -> str:
 def get_install_requires(requires: List[str]) -> List[str]:
     """Apply ``TORCH_VERSION_SPECIFIER``, if set, to the torch requirement.
 
-    A ROCm build (``AIHWKIT_ROCM_VERSION``) requires by default exactly the torch
-    it was built against, whose HIP runtime it shares, and the ROCm Python
-    packages of the same ROCm release, which provide the libraries it links.
+    A HIP build requires by default exactly the torch it was built against, whose
+    HIP runtime it shares, and, when it was built against the ROCm Python
+    packages, those packages of the same ROCm release, which provide the
+    libraries it links.
     """
     torch_specifier = os.getenv("TORCH_VERSION_SPECIFIER")
-    rocm_version = os.getenv("AIHWKIT_ROCM_VERSION")
-    if rocm_version:
+    if HIP_BUILD:
         if not torch_specifier:
             torch_specifier = "==" + metadata.version("torch")
-        major, minor = rocm_version.split(".")[:2]
-        requires = requires + [f"rocm[libraries]>={major}.{minor},<{major}.{int(minor) + 1}"]
+        rocm_version, from_packages = get_rocm_version()
+        if from_packages:
+            major, minor = rocm_version.split(".")
+            requires = requires + [f"rocm[libraries]>={major}.{minor},<{major}.{int(minor) + 1}"]
     if torch_specifier:
         requires = [
             f"torch{torch_specifier}" if re.split(r"[\s<>=!~;\[]", req, 1)[0] == "torch" else req
@@ -79,7 +121,7 @@ class AihwkitEggInfo(egg_info):
 
     def finalize_options(self, *args: Any, **kwargs: Any) -> None:
         dist = self.distribution
-        if os.getenv("AIHWKIT_ROCM_VERSION"):
+        if HIP_BUILD:
             dist.metadata.version = get_version()
         requires = get_install_requires(list(dist.install_requires))
         if requires != dist.install_requires:
