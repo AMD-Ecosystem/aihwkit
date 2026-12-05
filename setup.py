@@ -8,6 +8,7 @@
 
 import os
 import re
+import shlex
 import sys
 from importlib import metadata
 from typing import Any, Dict, List, Tuple
@@ -30,11 +31,13 @@ ROCM_REVISION = 0
 
 
 def get_cmake_defines() -> Dict[str, str]:
-    """Get the ``-D<name>=`` (or ``-D<name>:<type>=``) CMake arguments, from the
-    ``CMAKE_ARGS`` environment variable and then the command line, which scikit-build
-    passes to CMake in that order, so a command-line define overrides it."""
+    """Get the ``-D<name>=`` (or ``-D<name>:<type>=``) CMake arguments in the order
+    scikit-build passes them to CMake, where the last one wins: ``CMAKE_ARGS``, the
+    command line, then ``SKBUILD_CONFIGURE_OPTIONS`` if set, else ``CMAKE_ARGS`` again."""
+    env_args = os.getenv("CMAKE_ARGS", "")
+    late_args = os.getenv("SKBUILD_CONFIGURE_OPTIONS", env_args)
     defines = {}
-    for arg in os.getenv("CMAKE_ARGS", "").split() + sys.argv:
+    for arg in env_args.split() + sys.argv + shlex.split(late_args):
         match = re.match(r"-D(\w+)(:\w+)?=(.*)", arg)
         if match:
             defines[match.group(1)] = match.group(3)
