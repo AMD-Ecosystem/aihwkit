@@ -32,11 +32,23 @@ if (USE_HIP)
   if(RPU_TORCH_HIPIFY_V2)
     target_compile_definitions(${python_module_name} PRIVATE TORCH_HIPIFY_V2)
   endif()
+
+  if(WIN32)
+    # Keep every object of RPU_GPU in the module, as the Windows HIP build
+    # has been validated with.
+    target_link_options(${python_module_name} PRIVATE "LINKER:/WHOLEARCHIVE:$<TARGET_FILE:RPU_GPU>")
+  endif()
 endif()
 
 install(TARGETS ${python_module_name} DESTINATION "src/aihwkit/simulator")
 
+set(RPU_STUBGEN stubgen)
+if (USE_HIP AND WIN32)
+  # The stubgen script of the build environment is not on PATH unless that
+  # environment is activated; run it through the interpreter instead.
+  set(RPU_STUBGEN "${RPU_PYTHON_EXECUTABLE}" -m mypy.stubgen)
+endif()
 add_custom_command(TARGET ${python_module_name} POST_BUILD
-  COMMAND stubgen --module "src/aihwkit/simulator" --output .
+  COMMAND ${RPU_STUBGEN} --module "src/aihwkit/simulator" --output .
   WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
 )
