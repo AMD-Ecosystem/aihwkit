@@ -7,8 +7,10 @@
 """Setup.py for `aihwkit`."""
 
 import os
+from typing import Any
 
 from setuptools import find_packages
+from setuptools.dist import Distribution
 from skbuild import setup
 
 INSTALL_REQUIRES = [
@@ -22,16 +24,36 @@ INSTALL_REQUIRES = [
 
 
 def get_version() -> str:
-    """Get the package version, with a ``+cu<AIHWKIT_CUDA_VERSION>`` label if that is set."""
+    """Get the package version, with a ``+cu<AIHWKIT_CUDA_VERSION>`` or
+    ``+rocm<AIHWKIT_ROCM_VERSION>`` label if one of them is set."""
     version_path = os.path.join(os.path.dirname(__file__), "src", "aihwkit", "VERSION.txt")
     with open(version_path, encoding="utf-8") as version_file:
         version = version_file.read().strip()
 
     cuda_version = os.getenv("AIHWKIT_CUDA_VERSION")
+    rocm_version = os.getenv("AIHWKIT_ROCM_VERSION")
+    if cuda_version and rocm_version:
+        raise ValueError("Set only one of AIHWKIT_CUDA_VERSION and AIHWKIT_ROCM_VERSION")
     if cuda_version:
         version = f"{version}+cu{cuda_version}"
+    elif rocm_version:
+        version = f"{version}+rocm{rocm_version}"
 
     return version
+
+
+class AihwkitDistribution(Distribution):
+    """Distribution that applies the build's version label after the config files.
+
+    pyproject.toml reads the version from VERSION.txt, which replaces the
+    ``version`` passed to ``setup()``. Only the ROCm label is applied here: the
+    CUDA wheels are uploaded to PyPI, which refuses local version labels.
+    """
+
+    def parse_config_files(self, *args: Any, **kwargs: Any) -> None:
+        super().parse_config_files(*args, **kwargs)
+        if os.getenv("AIHWKIT_ROCM_VERSION"):
+            self.metadata.version = get_version()
 
 
 def get_long_description() -> str:
@@ -42,6 +64,7 @@ def get_long_description() -> str:
 
 
 setup(
+    distclass=AihwkitDistribution,
     name="aihwkit",
     version=get_version(),
     description="IBM Analog Hardware Acceleration Kit",
