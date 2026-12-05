@@ -12,8 +12,8 @@ from importlib import metadata
 from typing import Any, List
 
 from setuptools import find_packages
-from setuptools.dist import Distribution
 from skbuild import setup
+from skbuild.command.egg_info import egg_info
 
 INSTALL_REQUIRES = [
     "torch{}".format(os.getenv("TORCH_VERSION_SPECIFIER", ">=1.9")),
@@ -66,25 +66,27 @@ def get_install_requires(requires: List[str]) -> List[str]:
     return requires
 
 
-class AihwkitDistribution(Distribution):
-    """Distribution that applies the build's version label and requirements after
-    the config files.
+class AihwkitEggInfo(egg_info):
+    """egg_info that applies the build's version label and requirements.
 
     pyproject.toml reads the version from VERSION.txt and lists the dependencies,
-    which replaces the ``version`` and ``install_requires`` passed to ``setup()``.
-    Only the ROCm version label is applied here: the CUDA wheels are uploaded to
-    PyPI, which refuses local version labels.
+    which replaces the ``version`` and ``install_requires`` passed to ``setup()``,
+    and scikit-build replaces any ``distclass``. Apply them here instead, before
+    the metadata is written and the wheel is named. Only the ROCm version label
+    is applied: the CUDA wheels are uploaded to PyPI, which refuses local version
+    labels.
     """
 
-    def parse_config_files(self, *args: Any, **kwargs: Any) -> None:
-        super().parse_config_files(*args, **kwargs)
+    def finalize_options(self, *args: Any, **kwargs: Any) -> None:
+        dist = self.distribution
         if os.getenv("AIHWKIT_ROCM_VERSION"):
-            self.metadata.version = get_version()
-        requires = get_install_requires(list(self.install_requires))
-        if requires != self.install_requires:
+            dist.metadata.version = get_version()
+        requires = get_install_requires(list(dist.install_requires))
+        if requires != dist.install_requires:
             # Assigning marks Requires-Dist dynamic, so only do it on a change.
-            self.install_requires = requires
-            self.metadata.install_requires = requires
+            dist.install_requires = requires
+            dist.metadata.install_requires = requires
+        super().finalize_options(*args, **kwargs)
 
 
 def get_long_description() -> str:
@@ -95,7 +97,7 @@ def get_long_description() -> str:
 
 
 setup(
-    distclass=AihwkitDistribution,
+    cmdclass={"egg_info": AihwkitEggInfo},
     name="aihwkit",
     version=get_version(),
     description="IBM Analog Hardware Acceleration Kit",
