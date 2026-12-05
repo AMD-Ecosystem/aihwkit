@@ -231,6 +231,30 @@ From Python nothing changes: analog tiles are moved to the GPU with the usual
 `.cuda()` calls, and `aihwkit.simulator.rpu_base.cuda.is_compiled()` reports the
 GPU build as usual.
 
+### Prebuilt ROCm wheels
+
+Wheels for AMD GPUs are published on the [AMD-Ecosystem/aihwkit releases] page
+for Linux and Windows (x86-64). A release carries one set of wheels for each
+ROCm minor version it supports, one wheel per Python version and platform, and
+its release notes give the exact install commands for each ROCm version. The
+wheel version names the ROCm release and the revision of the build, as in
+`<version>+rocm<X.Y>.amd<revision>`. Each wheel contains GPU code for every AMD
+GPU that its ROCm release supports and takes the ROCm libraries from the ROCm
+Python packages instead of bundling them.
+
+A wheel requires exactly the PyTorch build it was compiled against, which the
+release notes name. Install that PyTorch first, from the ROCm package index,
+with the `device-gfx<target>` extra for the `gfx` target of your GPU (for
+example `torch[device-gfx90a]`). The extra installs PyTorch's own GPU code for
+that target; without it PyTorch imports, but every GPU operation fails with
+`hipErrorInvalidKernelFile`. The aihwkit wheel cannot request the extra itself,
+since it depends on the GPU. Then install the aihwkit wheel for your Python
+version and platform by its URL, with the ROCm package index as an extra index
+so that pip finds the ROCm Python packages; a plain `pip install aihwkit`
+resolves to the CPU package on PyPI.
+
+### Building from source
+
 This work is proposed upstream in [aihwkit PR #770] and is maintained by AMD in
 a separate fork, [AMD-Ecosystem/aihwkit], on the `moat-port` branch:
 
@@ -301,3 +325,4 @@ This project is licensed under [MIT License].
 [CUDA Dockerfile instructions]: https://github.com/IBM/aihwkit/blob/master/docs/source/advanced_install.rst#cuda-enabled-docker-image
 [aihwkit PR #770]: https://github.com/IBM/aihwkit/pull/770
 [AMD-Ecosystem/aihwkit]: https://github.com/AMD-Ecosystem/aihwkit
+[AMD-Ecosystem/aihwkit releases]: https://github.com/AMD-Ecosystem/aihwkit/releases

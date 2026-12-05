@@ -39,6 +39,28 @@ system:
     version. More details about the ``PyTorch`` compatibility can be found in
     this `issue`_.
 
+AMD GPUs (ROCm)
+---------------
+
+Wheels for AMD GPUs are published on the `AMD-Ecosystem/aihwkit releases`_
+page for Linux and Windows (x86-64). A release carries one set of wheels for
+each ROCm minor version it supports, one wheel per Python version and platform,
+and its release notes give the exact install commands for each ROCm version.
+The wheel version names the ROCm release and the revision of the build, as in
+``<version>+rocm<X.Y>.amd<revision>``. Each wheel contains GPU code for every
+AMD GPU that its ROCm release supports and takes the ROCm libraries from the
+ROCm Python packages instead of bundling them.
+
+A wheel requires exactly the PyTorch build it was compiled against, which the
+release notes name. Install that PyTorch first, from the ROCm package index,
+with the ``device-gfx<target>`` extra for the ``gfx`` target of your GPU (for
+example ``torch[device-gfx90a]``). The extra installs PyTorch's own GPU code
+for that target; without it PyTorch imports, but every GPU operation fails with
+``hipErrorInvalidKernelFile``. Then install the aihwkit wheel for your Python
+version and platform by its URL, with the ROCm package index as an extra index
+so that pip finds the ROCm Python packages; a plain ``pip install aihwkit``
+resolves to the CPU package on PyPI.
+
 Optional features
 -----------------
 
@@ -79,4 +101,5 @@ section.
 .. _issue tracker: https://github.com/IBM/aihwkit/issues
 .. _issue: https://github.com/IBM/aihwkit/issues/52
 .. _Python package index: https://pypi.org/project/aihwkit/
+.. _AMD-Ecosystem/aihwkit releases: https://github.com/AMD-Ecosystem/aihwkit/releases
 .. _CUDA Dockerfile instructions: https://github.com/IBM/aihwkit/blob/master/docs/source/advanced_install.rst#cuda-enabled-docker-image
