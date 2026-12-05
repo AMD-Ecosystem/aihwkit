@@ -7,7 +7,8 @@
 """Setup.py for `aihwkit`."""
 
 import os
-from typing import Any
+import re
+from typing import Any, List
 
 from setuptools import find_packages
 from setuptools.dist import Distribution
@@ -42,18 +43,36 @@ def get_version() -> str:
     return version
 
 
-class AihwkitDistribution(Distribution):
-    """Distribution that applies the build's version label after the config files.
+def get_install_requires(requires: List[str]) -> List[str]:
+    """Apply ``TORCH_VERSION_SPECIFIER``, if set, to the torch requirement."""
+    torch_specifier = os.getenv("TORCH_VERSION_SPECIFIER")
+    if torch_specifier:
+        requires = [
+            f"torch{torch_specifier}" if re.split(r"[\s<>=!~;\[]", req, 1)[0] == "torch" else req
+            for req in requires
+        ]
+    return requires
 
-    pyproject.toml reads the version from VERSION.txt, which replaces the
-    ``version`` passed to ``setup()``. Only the ROCm label is applied here: the
-    CUDA wheels are uploaded to PyPI, which refuses local version labels.
+
+class AihwkitDistribution(Distribution):
+    """Distribution that applies the build's version label and requirements after
+    the config files.
+
+    pyproject.toml reads the version from VERSION.txt and lists the dependencies,
+    which replaces the ``version`` and ``install_requires`` passed to ``setup()``.
+    Only the ROCm version label is applied here: the CUDA wheels are uploaded to
+    PyPI, which refuses local version labels.
     """
 
     def parse_config_files(self, *args: Any, **kwargs: Any) -> None:
         super().parse_config_files(*args, **kwargs)
         if os.getenv("AIHWKIT_ROCM_VERSION"):
             self.metadata.version = get_version()
+        requires = get_install_requires(list(self.install_requires))
+        if requires != self.install_requires:
+            # Assigning marks Requires-Dist dynamic, so only do it on a change.
+            self.install_requires = requires
+            self.metadata.install_requires = requires
 
 
 def get_long_description() -> str:
