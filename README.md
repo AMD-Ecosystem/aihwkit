@@ -233,29 +233,25 @@ GPU build as usual.
 
 ### Prebuilt ROCm wheels
 
-Wheels of aihwkit 1.2.0 for ROCm 10.2 are published on the
-[AMD-Ecosystem/aihwkit releases] page for Linux and Windows (x86-64) and Python
-3.11 to 3.14. Each wheel contains GPU code for every AMD GPU that ROCm 10.2
-supports and takes the ROCm libraries from the ROCm Python packages instead of
-bundling them. A wheel requires exactly the PyTorch build it was compiled
-against, `torch==2.15.0+rocm10.2.0`.
+Wheels for AMD GPUs are published on the [AMD-Ecosystem/aihwkit releases] page
+for Linux and Windows (x86-64). A release carries one set of wheels for each
+ROCm minor version it supports, one wheel per Python version and platform, and
+its release notes give the exact install commands for each ROCm version. The
+wheel version names the ROCm release and the revision of the build, as in
+`<version>+rocm<X.Y>.amd<revision>`. Each wheel contains GPU code for every AMD
+GPU that its ROCm release supports and takes the ROCm libraries from the ROCm
+Python packages instead of bundling them.
 
-Install that PyTorch for your GPU first, then the wheel for your Python version
-and platform (here Python 3.12 on Linux; on Windows use the `win_amd64` wheel):
-
-```shell
-pip install "torch[device-gfx90a]==2.15.0+rocm10.2.0" "torchvision==0.29.2+rocm10.2.0" \
-    --index-url https://stable.repo.amd.com/rocm/whl-next/ --extra-index-url https://pypi.org/simple
-pip install https://github.com/AMD-Ecosystem/aihwkit/releases/download/v1.2.0+rocm10.2.0/aihwkit-1.2.0+rocm10.2.0-cp312-cp312-manylinux_2_28_x86_64.whl \
-    --extra-index-url https://stable.repo.amd.com/rocm/whl-next/
-```
-
-Replace `gfx90a` with the `gfx` target of your GPU. The `device-gfx<target>`
-extra installs PyTorch's own GPU code for that target; without it PyTorch
-imports, but every GPU operation fails with `hipErrorInvalidKernelFile`. The
-aihwkit wheel cannot request the extra itself, since it depends on the GPU.
-Install the wheel by its URL: a plain `pip install aihwkit` resolves to the CPU
-package on PyPI.
+A wheel requires exactly the PyTorch build it was compiled against, which the
+release notes name. Install that PyTorch first, from the ROCm package index,
+with the `device-gfx<target>` extra for the `gfx` target of your GPU (for
+example `torch[device-gfx90a]`). The extra installs PyTorch's own GPU code for
+that target; without it PyTorch imports, but every GPU operation fails with
+`hipErrorInvalidKernelFile`. The aihwkit wheel cannot request the extra itself,
+since it depends on the GPU. Then install the aihwkit wheel for your Python
+version and platform by its URL, with the ROCm package index as an extra index
+so that pip finds the ROCm Python packages; a plain `pip install aihwkit`
+resolves to the CPU package on PyPI.
 
 ### Building from source
 
