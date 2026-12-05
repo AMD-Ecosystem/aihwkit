@@ -10,7 +10,11 @@
 
 #if defined RPU_TORCH_CUDA_BUFFERS
 #include <ATen/ATen.h>
+#if defined(USE_HIP)
+#define RPU_CUB_NS_QUALIFIER hipcub::
+#else
 #define RPU_CUB_NS_QUALIFIER ::cub::
+#endif
 #endif
 
 namespace RPU {
