@@ -30,9 +30,11 @@ ROCM_REVISION = 0
 
 
 def get_cmake_defines() -> Dict[str, str]:
-    """Get the ``-D<name>=`` (or ``-D<name>:<type>=``) CMake arguments."""
+    """Get the ``-D<name>=`` (or ``-D<name>:<type>=``) CMake arguments, from the
+    ``CMAKE_ARGS`` environment variable and then the command line, which scikit-build
+    passes to CMake in that order, so a command-line define overrides it."""
     defines = {}
-    for arg in sys.argv:
+    for arg in os.getenv("CMAKE_ARGS", "").split() + sys.argv:
         match = re.match(r"-D(\w+)(:\w+)?=(.*)", arg)
         if match:
             defines[match.group(1)] = match.group(3)
