@@ -10,7 +10,7 @@ import os
 import re
 import sys
 from importlib import metadata
-from typing import Any, List, Tuple
+from typing import Any, Dict, List, Tuple
 
 from setuptools import find_packages
 from skbuild import setup
@@ -29,29 +29,43 @@ INSTALL_REQUIRES = [
 ROCM_REVISION = 0
 
 
-def is_hip_build() -> bool:
-    """Whether ``USE_HIP`` is on, from ``-DUSE_HIP=`` if given, else the environment."""
-    value = os.getenv("USE_HIP", "")
+def get_cmake_defines() -> Dict[str, str]:
+    """Get the ``-D<name>=`` (or ``-D<name>:<type>=``) CMake arguments."""
+    defines = {}
     for arg in sys.argv:
-        match = re.match(r"-DUSE_HIP(:\w+)?=(.*)", arg)
+        match = re.match(r"-D(\w+)(:\w+)?=(.*)", arg)
         if match:
-            value = match.group(2)
-    return value.upper() in ("ON", "1", "TRUE", "YES", "Y")
+            defines[match.group(1)] = match.group(3)
+    return defines
 
 
 # Read before scikit-build removes the CMake arguments from sys.argv.
+CMAKE_DEFINES = get_cmake_defines()
+
+
+def is_hip_build() -> bool:
+    """Whether ``USE_HIP`` is on, from ``-DUSE_HIP=`` if given, else the environment."""
+    value = CMAKE_DEFINES.get("USE_HIP", os.getenv("USE_HIP", ""))
+    return value.upper() in ("ON", "1", "TRUE", "YES", "Y")
+
+
 HIP_BUILD = is_hip_build()
+
+
+def get_rocm_path() -> str:
+    """Get the ROCm root as CMake finds it: ``-DROCM_PATH=``, else ``$ROCM_PATH``,
+    else ``/opt/rocm``."""
+    return CMAKE_DEFINES.get("ROCM_PATH") or os.getenv("ROCM_PATH") or "/opt/rocm"
 
 
 def get_rocm_version() -> Tuple[str, bool]:
     """Get the ``<major>.<minor>`` of the ROCm the build uses, and whether it
-    comes from the ROCm Python packages (else from ``$ROCM_PATH``, default
-    ``/opt/rocm``)."""
+    comes from the ROCm Python packages (else from the ROCm root CMake uses)."""
     try:
         version = metadata.version("rocm")
         from_packages = True
     except metadata.PackageNotFoundError:
-        version_path = os.path.join(os.getenv("ROCM_PATH", "/opt/rocm"), ".info", "version")
+        version_path = os.path.join(get_rocm_path(), ".info", "version")
         try:
             with open(version_path, encoding="utf-8") as version_file:
                 version = version_file.read().strip()
