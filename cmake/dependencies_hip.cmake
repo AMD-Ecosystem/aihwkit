@@ -44,4 +44,46 @@ if(USE_HIP)
   else()
     message(STATUS "torch hipify version: unknown (assuming v1 stream API)")
   endif()
+
+  if(WIN32)
+    # CMake gives HIP sources compiled by clang-cl no exception handling or RTTI
+    # flags. The pybind11 bindings are HIP sources and need both: without them
+    # every C++ exception raised into Python aborts the interpreter.
+    if(CMAKE_HIP_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+      string(APPEND CMAKE_HIP_FLAGS " /EHsc /GR")
+    endif()
+
+    # The OpenMP code calls the LLVM OpenMP runtime torch ships and loads
+    # (libomp140.x86_64.dll), which comes without an import library: generate
+    # one from the DLL's exports with the ROCm LLVM tools.
+    if(OPENMP_FOUND)
+      get_filename_component(_rpu_hip_bin "${CMAKE_HIP_COMPILER}" DIRECTORY)
+      find_file(RPU_TORCH_LIBOMP_DLL libomp140.x86_64.dll
+        PATHS "${TORCH_INSTALL_PREFIX}/lib" NO_DEFAULT_PATH)
+      find_program(RPU_LLVM_READOBJ llvm-readobj HINTS "${_rpu_hip_bin}" "${ROCM_PATH}/lib/llvm/bin")
+      find_program(RPU_LLVM_DLLTOOL llvm-dlltool HINTS "${_rpu_hip_bin}" "${ROCM_PATH}/lib/llvm/bin")
+      if(NOT RPU_TORCH_LIBOMP_DLL OR NOT RPU_LLVM_READOBJ OR NOT RPU_LLVM_DLLTOOL)
+        message(FATAL_ERROR "OpenMP on Windows needs libomp140.x86_64.dll from torch "
+          "(${RPU_TORCH_LIBOMP_DLL}), llvm-readobj (${RPU_LLVM_READOBJ}) and "
+          "llvm-dlltool (${RPU_LLVM_DLLTOOL})")
+      endif()
+      execute_process(COMMAND "${RPU_LLVM_READOBJ}" --coff-exports "${RPU_TORCH_LIBOMP_DLL}"
+        OUTPUT_VARIABLE _rpu_libomp_exports RESULT_VARIABLE _rpu_result)
+      string(REGEX MATCHALL "Name: [^\r\n]+" _rpu_libomp_names "${_rpu_libomp_exports}")
+      list(TRANSFORM _rpu_libomp_names REPLACE "^Name: " "")
+      list(JOIN _rpu_libomp_names "\n" _rpu_libomp_names)
+      set(_rpu_libomp_def "${CMAKE_BINARY_DIR}/libomp140.x86_64.def")
+      set(RPU_TORCH_LIBOMP_LIB "${CMAKE_BINARY_DIR}/libomp140.x86_64.lib")
+      file(WRITE "${_rpu_libomp_def}"
+        "LIBRARY libomp140.x86_64.dll\nEXPORTS\n${_rpu_libomp_names}\n")
+      if(_rpu_result EQUAL 0)
+        execute_process(COMMAND "${RPU_LLVM_DLLTOOL}" -m i386:x86-64
+          -d "${_rpu_libomp_def}" -l "${RPU_TORCH_LIBOMP_LIB}" RESULT_VARIABLE _rpu_result)
+      endif()
+      if(NOT _rpu_result EQUAL 0 OR NOT EXISTS "${RPU_TORCH_LIBOMP_LIB}")
+        message(FATAL_ERROR "Could not create an import library for ${RPU_TORCH_LIBOMP_DLL}")
+      endif()
+      list(APPEND RPU_DEPENDENCY_LIBS "${RPU_TORCH_LIBOMP_LIB}")
+    endif()
+  endif()
 endif()
