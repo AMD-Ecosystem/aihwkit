@@ -9,6 +9,9 @@ docs/build
 # Compiled files.
 src/aihwkit/simulator/*.so
 
+# ROCm version written by a ROCm build.
+src/aihwkit/_rocm_build.txt
+
 # Temporary folder for the example downloads.
 data/
 

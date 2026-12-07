@@ -6,6 +6,7 @@
 
 """Setup.py for `aihwkit`."""
 
+import glob
 import os
 import re
 import shlex
@@ -26,8 +27,17 @@ INSTALL_REQUIRES = [
     "protobuf>=4.21.6",
 ]
 
-# Revision of the ROCm packages of this version; a fix release increases it.
-ROCM_REVISION = 0
+ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+PACKAGE_DIR = os.path.join(ROOT_DIR, "src", "aihwkit")
+ROCM_BUILD_FILE = os.path.join(PACKAGE_DIR, "_rocm_build.txt")
+
+
+def get_rocm_revision() -> int:
+    """Get the revision of the ROCm packages, which the package also reads."""
+    namespace: Dict[str, Any] = {}
+    with open(os.path.join(PACKAGE_DIR, "_rocm_revision.py"), encoding="utf-8") as revision_file:
+        exec(revision_file.read(), namespace)  # pylint: disable=exec-used
+    return namespace["REVISION"]
 
 
 def get_cmake_defines() -> Dict[str, str]:
@@ -87,8 +97,8 @@ def get_rocm_version() -> Tuple[str, bool]:
 
 def get_version() -> str:
     """Get the package version, with a ``+cu<AIHWKIT_CUDA_VERSION>`` label if that is
-    set, or a ``+rocm<major>.<minor>.amd<ROCM_REVISION>`` label for a HIP build."""
-    version_path = os.path.join(os.path.dirname(__file__), "src", "aihwkit", "VERSION.txt")
+    set, or a ``+rocm<major>.<minor>.amd<revision>`` label for a HIP build."""
+    version_path = os.path.join(PACKAGE_DIR, "VERSION.txt")
     with open(version_path, encoding="utf-8") as version_file:
         version = version_file.read().strip()
 
@@ -98,9 +108,24 @@ def get_version() -> str:
     if cuda_version:
         version = f"{version}+cu{cuda_version}"
     elif HIP_BUILD:
-        version = f"{version}+rocm{get_rocm_version()[0]}.amd{ROCM_REVISION}"
+        version = f"{version}+rocm{get_rocm_version()[0]}.amd{get_rocm_revision()}"
 
     return version
+
+
+def update_rocm_build_file() -> None:
+    """Record the ROCm ``<major>.<minor>`` of a HIP build in the package, which
+    appends the same version label at runtime. Any other build removes it, and
+    the copies an earlier build left in scikit-build's directory, which would
+    otherwise be packaged."""
+    if HIP_BUILD:
+        with open(ROCM_BUILD_FILE, "w", encoding="utf-8") as rocm_build_file:
+            rocm_build_file.write(get_rocm_version()[0] + "\n")
+        return
+    pattern = os.path.join(ROOT_DIR, "_skbuild", "**", "aihwkit", "_rocm_build.txt")
+    for path in [ROCM_BUILD_FILE] + glob.glob(pattern, recursive=True):
+        if os.path.exists(path):
+            os.remove(path)
 
 
 def get_install_requires(requires: List[str]) -> List[str]:
@@ -157,6 +182,8 @@ def get_long_description() -> str:
         return readme_file.read().strip()
 
 
+update_rocm_build_file()
+
 setup(
     cmdclass={"egg_info": AihwkitEggInfo},
     name="aihwkit",
@@ -199,7 +226,7 @@ setup(
     ],
     package_dir={"": "src"},
     packages=find_packages("src"),
-    package_data={"aihwkit": ["VERSION.txt"]},
+    package_data={"aihwkit": ["VERSION.txt", "_rocm_build.txt"]},
     install_requires=INSTALL_REQUIRES,
     python_requires=">=3.7",
     zip_safe=False,
