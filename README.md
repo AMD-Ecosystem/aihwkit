@@ -253,6 +253,11 @@ version and platform by its URL, with the ROCm package index as an extra index
 so that pip finds the ROCm Python packages; a plain `pip install aihwkit`
 resolves to the CPU package on PyPI.
 
+On Linux, the ROCm build of PyTorch also needs the system OpenMP runtime
+(`libgomp1` on Debian and Ubuntu, `libgomp` on RHEL and its derivatives);
+without it `import torch` fails with `libgomp.so.1: cannot open shared object
+file`.
+
 ### Building from source
 
 This work is proposed upstream in [aihwkit PR #770] and is maintained by AMD in
