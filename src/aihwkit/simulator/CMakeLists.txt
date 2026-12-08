@@ -37,6 +37,11 @@ if (USE_HIP)
     # Keep every object of RPU_GPU in the module, as the Windows HIP build
     # has been validated with.
     target_link_options(${python_module_name} PRIVATE "LINKER:/WHOLEARCHIVE:$<TARGET_FILE:RPU_GPU>")
+  else()
+    # ROCm's clang may default to -frtlib-add-rpath, which writes the build
+    # machine's compiler-rt, LLVM runtime and ROCm library directories into
+    # the module's RUNPATH. The module finds those libraries through torch.
+    target_link_options(${python_module_name} PRIVATE -fno-rtlib-add-rpath)
   endif()
 endif()
 
