@@ -51,6 +51,13 @@ if(USE_HIP)
     # every C++ exception raised into Python aborts the interpreter.
     if(CMAKE_HIP_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
       string(APPEND CMAKE_HIP_FLAGS " /EHsc /GR")
+      # With two or more --offload-arch values, clang-cl writes every target's
+      # device object to the /Fo path, so the device link reads one target's
+      # code under another's name and fails. Name the object with -o instead.
+      # This can go once ROCm's clang-cl carries the driver fix (proposed in
+      # llvm/llvm-project pull request 215663).
+      string(REPLACE "/Fo<OBJECT>" "-o <OBJECT>" CMAKE_HIP_COMPILE_OBJECT
+        "${CMAKE_HIP_COMPILE_OBJECT}")
     endif()
 
     # The OpenMP code calls the LLVM OpenMP runtime torch ships and loads
