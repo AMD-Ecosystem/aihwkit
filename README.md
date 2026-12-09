@@ -284,13 +284,18 @@ Depending on the environment you may also need `-DCMAKE_HIP_COMPILER=/opt/rocm/l
 `-DCMAKE_PREFIX_PATH` pointing at both the `torch` cmake directory and `/opt/rocm`,
 and `-DRPU_CXX_STANDARD=20` for recent PyTorch headers.
 
-On Windows, ROCm comes from the ROCm Python packages. In a virtual environment,
-install PyTorch with the `device-gfx<target>` extra for your GPU, the ROCm SDK
-and the build tools, then build in the `aihwkit` checkout cloned above, from an
-x64 Native Tools Command Prompt for VS 2022 (the Visual Studio 2022 Build Tools
-are enough; scikit-build 0.18 does not recognize the Visual Studio 2026
-compiler, so the build fails from a Visual Studio 2026 prompt), with the SDK's
-`clang-cl` as the C, C++ and HIP compiler and the SDK's OpenBLAS:
+On Windows, ROCm comes from the ROCm Python packages, and the ROCm package index
+has Windows builds of PyTorch for Python 3.11 to 3.14. The build also needs
+Visual Studio 2022 or its Build Tools, installed with the "Desktop development
+with C++" workload, which brings the MSVC x64/x86 build tools and a Windows SDK.
+scikit-build 0.18 does not recognize the Visual Studio 2026 compiler, so the
+build fails from a Visual Studio 2026 prompt.
+
+In an x64 Native Tools Command Prompt for VS 2022, activate a virtual
+environment with one of those Python versions, install PyTorch with the
+`device-gfx<target>` extra for your GPU, the ROCm SDK and the build tools, then
+build in the `aihwkit` checkout cloned above, with the SDK's `clang-cl` as the C,
+C++ and HIP compiler and the SDK's OpenBLAS:
 
 ```bat
 pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1151]" "rocm[libraries,devel]"
@@ -300,17 +305,20 @@ for /f "delims=" %i in ('python -c "import torch; print(torch.utils.cmake_prefix
 python setup.py build_ext --inplace -j16 ^
     -DUSE_HIP=ON -DUSE_CUDA=OFF ^
     -DCMAKE_HIP_ARCHITECTURES=gfx1151 ^
-    -DCMAKE_C_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe ^
-    -DCMAKE_CXX_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe ^
-    -DCMAKE_HIP_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe ^
-    -DROCM_PATH=%ROCM% ^
+    "-DCMAKE_C_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe" ^
+    "-DCMAKE_CXX_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe" ^
+    "-DCMAKE_HIP_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe" ^
+    "-DROCM_PATH=%ROCM%" ^
     "-DCMAKE_PREFIX_PATH=%TORCH_CMAKE%;%ROCM%;%ROCM%/lib/cmake" ^
     -DRPU_BLAS=OpenBLAS ^
-    -DOpenBLAS_INCLUDE_DIR=%ROCM%/lib/host-math/include/openblas ^
-    -DOpenBLAS_LIB=%ROCM%/lib/host-math/lib/rocm-openblas.lib
+    "-DOpenBLAS_INCLUDE_DIR=%ROCM%/lib/host-math/include/openblas" ^
+    "-DOpenBLAS_LIB=%ROCM%/lib/host-math/lib/rocm-openblas.lib"
 ```
 
-On Windows, `hipInfo | findstr gcnArchName` shows the `gfx` target of your card.
+Replace both occurrences of `gfx1151` with the `gfx` target of your card, which
+`hipInfo | findstr gcnArchName` shows. `hipInfo` comes with the `rocm` package,
+so if you do not know the target yet, install `rocm` alone from the same index
+first.
 
 The port has been validated against the CPU tiles with the tile, bindings, torch
 and inference test suites on:
