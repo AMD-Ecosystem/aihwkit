@@ -323,13 +323,14 @@ first.
 
 The ROCm build has been validated against the CPU tiles on these GPUs:
 
-| GPU              | Architecture                | OS      | Tested                           |
-| ---------------- | --------------------------- | ------- | -------------------------------- |
-| Instinct MI250X  | `gfx90a` (CDNA2, wave64)    | Linux   | source build and installed wheel |
-| Radeon Pro W7800 | `gfx1100` (RDNA3, wave32)   | Linux   | source build and installed wheel |
-| Ryzen AI Max     | `gfx1151` (RDNA3.5, wave32) | Windows | source build                     |
+| GPU              | Architecture                | OS      | Tested                                               |
+| ---------------- | --------------------------- | ------- | ---------------------------------------------------- |
+| Instinct MI250X  | `gfx90a` (CDNA2, wave64)    | Linux   | source build, release wheels for Python 3.11 to 3.14 |
+| Radeon Pro W7800 | `gfx1100` (RDNA3, wave32)   | Linux   | source build, release wheels for Python 3.11 to 3.14 |
+| Radeon 8060S     | `gfx1151` (RDNA3.5, wave32) | Windows | source build, a locally built wheel for Python 3.12  |
 
-Each of them gave the same results with these test files:
+Each source build and each Linux release wheel gave the same results with
+these test files:
 
 | Test files                                                           | Passed                 | Skipped |
 | -------------------------------------------------------------------- | ---------------------- | ------- |
@@ -338,10 +339,18 @@ Each of them gave the same results with these test files:
 | `test_layers_linear`, `test_layers_convolution`                      | 566                    | 216     |
 | `test_analog_ctx`                                                    | 179, plus 127 subtests | 29      |
 
-The Linux release wheels were also installed on an Instinct MI300X (`gfx942`)
-under minimal AlmaLinux 8.10 and Ubuntu 24.04 systems with the GPU driver and
-the system OpenMP runtime but no ROCm installation, where aihwkit took the ROCm
-libraries from the ROCm Python packages and trained an analog layer on the GPU.
+The Linux release wheels were installed following the steps above in fresh
+environments on a test system with no ROCm installation (AlmaLinux 8.10). On
+Windows, the wheel was built from the same source for Python 3.12 with GPU
+code for `gfx1151` only; installed in a fresh environment, it passed
+`test_specific_tiles` and trained an analog layer on the GPU.
+
+On an Instinct MI300X (`gfx942`), the Python 3.11 release wheel was also
+installed on a minimal AlmaLinux 8.10 system and the Python 3.12 release wheel
+on a minimal Ubuntu 24.04 system, each with the GPU driver and the system OpenMP
+runtime but no ROCm installation. Both took the ROCm libraries from the ROCm
+Python packages and trained an analog layer on the GPU, which was the only check
+run there.
 
 Wave32 (RDNA) and wave64 (CDNA) devices produce the same pulse stream as the
 CUDA build, as the warp-level primitives used by the bit line maker are mapped
