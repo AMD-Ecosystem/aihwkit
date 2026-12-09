@@ -283,6 +283,32 @@ Depending on the environment you may also need `-DCMAKE_HIP_COMPILER=/opt/rocm/l
 `-DCMAKE_PREFIX_PATH` pointing at both the `torch` cmake directory and `/opt/rocm`,
 and `-DRPU_CXX_STANDARD=20` for recent PyTorch headers.
 
+On Windows, ROCm comes from the ROCm Python packages. In a virtual environment,
+install PyTorch with the `device-gfx<target>` extra for your GPU, the ROCm SDK
+and the build tools, then build from an x64 Native Tools Command Prompt for
+Visual Studio with the SDK's `clang-cl` as the C, C++ and HIP compiler and the
+SDK's OpenBLAS:
+
+```bat
+pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1151]" "rocm[libraries,devel]"
+pip install setuptools wheel scikit-build pybind11 cmake ninja mypy
+for /f "delims=" %i in ('python -m rocm_sdk path --root') do set ROCM=%i
+for /f "delims=" %i in ('python -c "import torch; print(torch.utils.cmake_prefix_path)"') do set TORCH_CMAKE=%i
+python setup.py build_ext --inplace -j16 ^
+    -DUSE_HIP=ON -DUSE_CUDA=OFF ^
+    -DCMAKE_HIP_ARCHITECTURES=gfx1151 ^
+    -DCMAKE_C_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe ^
+    -DCMAKE_CXX_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe ^
+    -DCMAKE_HIP_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe ^
+    -DROCM_PATH=%ROCM% ^
+    "-DCMAKE_PREFIX_PATH=%TORCH_CMAKE%;%ROCM%;%ROCM%/lib/cmake" ^
+    -DRPU_BLAS=OpenBLAS ^
+    -DOpenBLAS_INCLUDE_DIR=%ROCM%/lib/host-math/include/openblas ^
+    -DOpenBLAS_LIB=%ROCM%/lib/host-math/lib/rocm-openblas.lib
+```
+
+On Windows, `hipInfo | findstr gcnArchName` shows the `gfx` target of your card.
+
 The port has been validated against the CPU tiles with the tile, bindings, torch
 and inference test suites on:
 
