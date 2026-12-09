@@ -287,8 +287,10 @@ and `-DRPU_CXX_STANDARD=20` for recent PyTorch headers.
 On Windows, ROCm comes from the ROCm Python packages. In a virtual environment,
 install PyTorch with the `device-gfx<target>` extra for your GPU, the ROCm SDK
 and the build tools, then build in the `aihwkit` checkout cloned above, from an
-x64 Native Tools Command Prompt for Visual Studio with the SDK's `clang-cl` as
-the C, C++ and HIP compiler and the SDK's OpenBLAS:
+x64 Native Tools Command Prompt for VS 2022 (the Visual Studio 2022 Build Tools
+are enough; scikit-build 0.18 does not recognize the Visual Studio 2026
+compiler, so the build fails from a Visual Studio 2026 prompt), with the SDK's
+`clang-cl` as the C, C++ and HIP compiler and the SDK's OpenBLAS:
 
 ```bat
 pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1151]" "rocm[libraries,devel]"
