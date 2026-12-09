@@ -59,7 +59,7 @@ if(USE_HIP)
     if(OPENMP_FOUND)
       get_filename_component(_rpu_hip_bin "${CMAKE_HIP_COMPILER}" DIRECTORY)
       find_file(RPU_TORCH_LIBOMP_DLL libomp140.x86_64.dll
-        PATHS "${TORCH_INSTALL_PREFIX}/lib" NO_DEFAULT_PATH)
+        PATHS "${TORCH_LIB_DIR}" NO_DEFAULT_PATH)
       find_program(RPU_LLVM_READOBJ llvm-readobj HINTS "${_rpu_hip_bin}" "${ROCM_PATH}/lib/llvm/bin")
       find_program(RPU_LLVM_DLLTOOL llvm-dlltool HINTS "${_rpu_hip_bin}" "${ROCM_PATH}/lib/llvm/bin")
       if(NOT RPU_TORCH_LIBOMP_DLL OR NOT RPU_LLVM_READOBJ OR NOT RPU_LLVM_DLLTOOL)
