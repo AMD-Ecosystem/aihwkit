@@ -283,9 +283,10 @@ Set ``-DCMAKE_HIP_ARCHITECTURES`` to your GPU's ``gfx`` target (for example
 On Windows, ROCm comes from the ROCm Python packages, and the ROCm package index
 has Windows builds of PyTorch for Python 3.11 to 3.14. The build also needs
 Visual Studio 2022 or its Build Tools, installed with the "Desktop development
-with C++" workload, which brings the MSVC x64/x86 build tools and a Windows SDK.
-scikit-build 0.18 does not recognize the Visual Studio 2026 compiler, so the
-build fails from a Visual Studio 2026 prompt.
+with C++" workload (which brings the MSVC x64/x86 build tools and a Windows
+SDK), and Git for Windows for the clone. scikit-build 0.18 does not recognize
+the Visual Studio 2026 compiler, so the build fails from a Visual Studio 2026
+prompt.
 
 In an x64 Native Tools Command Prompt for VS 2022, activate a virtual
 environment with one of those Python versions, install PyTorch with the

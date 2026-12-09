@@ -287,9 +287,10 @@ and `-DRPU_CXX_STANDARD=20` for recent PyTorch headers.
 On Windows, ROCm comes from the ROCm Python packages, and the ROCm package index
 has Windows builds of PyTorch for Python 3.11 to 3.14. The build also needs
 Visual Studio 2022 or its Build Tools, installed with the "Desktop development
-with C++" workload, which brings the MSVC x64/x86 build tools and a Windows SDK.
-scikit-build 0.18 does not recognize the Visual Studio 2026 compiler, so the
-build fails from a Visual Studio 2026 prompt.
+with C++" workload (which brings the MSVC x64/x86 build tools and a Windows
+SDK), and Git for Windows for the clone. scikit-build 0.18 does not recognize
+the Visual Studio 2026 compiler, so the build fails from a Visual Studio 2026
+prompt.
 
 In an x64 Native Tools Command Prompt for VS 2022, activate a virtual
 environment with one of those Python versions, install PyTorch with the
@@ -320,14 +321,27 @@ Replace both occurrences of `gfx1151` with the `gfx` target of your card, which
 so if you do not know the target yet, install `rocm` alone from the same index
 first.
 
-The port has been validated against the CPU tiles with the tile, bindings, torch
-and inference test suites on:
+The ROCm build has been validated against the CPU tiles on these GPUs:
 
-| GPU               | Architecture               | OS / ROCm          |
-| ----------------- | -------------------------- | ------------------ |
-| Instinct MI250X   | `gfx90a` (CDNA2, wave64)   | Linux, ROCm 7.2.1  |
-| Radeon Pro W7800  | `gfx1100` (RDNA3, wave32)  | Linux, ROCm 7.2.1  |
-| Radeon RX 9070 XT | `gfx1201` (RDNA4, wave32)  | Windows, ROCm 7.14 |
+| GPU              | Architecture                | OS      | Tested                           |
+| ---------------- | --------------------------- | ------- | -------------------------------- |
+| Instinct MI250X  | `gfx90a` (CDNA2, wave64)    | Linux   | source build and installed wheel |
+| Radeon Pro W7800 | `gfx1100` (RDNA3, wave32)   | Linux   | source build and installed wheel |
+| Ryzen AI Max     | `gfx1151` (RDNA3.5, wave32) | Windows | source build                     |
+
+Each of them gave the same results with these test files:
+
+| Test files                                                           | Passed                 | Skipped |
+| -------------------------------------------------------------------- | ---------------------- | ------- |
+| `test_specific_tiles`, `test_simulator_tiles`, `test_bindings_tiles` | 577                    | 60      |
+| `test_torch_tiles`, `test_inference_tiles`                           | 406                    | 55      |
+| `test_layers_linear`, `test_layers_convolution`                      | 566                    | 216     |
+| `test_analog_ctx`                                                    | 179, plus 127 subtests | 29      |
+
+The Linux release wheels were also installed on an Instinct MI300X (`gfx942`)
+under minimal AlmaLinux 8.10 and Ubuntu 24.04 systems with the GPU driver and
+the system OpenMP runtime but no ROCm installation, where aihwkit took the ROCm
+libraries from the ROCm Python packages and trained an analog layer on the GPU.
 
 Wave32 (RDNA) and wave64 (CDNA) devices produce the same pulse stream as the
 CUDA build, as the warp-level primitives used by the bit line maker are mapped
