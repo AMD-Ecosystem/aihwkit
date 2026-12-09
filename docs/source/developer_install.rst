@@ -26,6 +26,13 @@ The first step is downloading the source of the library::
     (aihwkit_env) $ git clone https://github.com/IBM/aihwkit.git
     (aihwkit_env) $ cd aihwkit
 
+For a build with ROCm/HIP support (AMD GPUs), clone the ``release/1.2.0.amd0``
+branch of the AMD fork, `AMD-Ecosystem/aihwkit`_, instead, which carries the
+ROCm build of aihwkit 1.2::
+
+    (aihwkit_env) $ git clone -b release/1.2.0.amd0 https://github.com/AMD-Ecosystem/aihwkit.git
+    (aihwkit_env) $ cd aihwkit
+
 .. note::
 
     The following sections assume that the command line examples are executed
@@ -275,7 +282,8 @@ Set ``-DCMAKE_HIP_ARCHITECTURES`` to your GPU's ``gfx`` target (for example
 
 On Windows, ROCm comes from the ROCm Python packages. In a virtual environment,
 install PyTorch with the ``device-gfx<target>`` extra for your GPU, the ROCm SDK
-and the build tools, then build from an x64 Native Tools Command Prompt for
+and the build tools, then build in the ``release/1.2.0.amd0`` checkout (see
+`Download the aihwkit source`_), from an x64 Native Tools Command Prompt for
 Visual Studio with the SDK's ``clang-cl`` as the C, C++ and HIP compiler and
 the SDK's OpenBLAS::
 
@@ -329,3 +337,4 @@ Environment variable          Description
 .. _MS Visual Studio 2019: https://visualstudio.microsoft.com/vs/
 .. _Miniconda: https://docs.conda.io/en/latest/miniconda.html
 .. _CUDA: https://developer.nvidia.com/cuda-toolkit
+.. _AMD-Ecosystem/aihwkit: https://github.com/AMD-Ecosystem/aihwkit

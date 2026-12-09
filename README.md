@@ -261,10 +261,11 @@ file`.
 ### Building from source
 
 This work is proposed upstream in [aihwkit PR #770] and is maintained by AMD in
-a separate fork, [AMD-Ecosystem/aihwkit], on the `moat-port` branch:
+a separate fork, [AMD-Ecosystem/aihwkit], where the ROCm build of aihwkit 1.2 is
+on the `release/1.2.0.amd0` branch:
 
 ```shell
-git clone -b moat-port https://github.com/AMD-Ecosystem/aihwkit.git
+git clone -b release/1.2.0.amd0 https://github.com/AMD-Ecosystem/aihwkit.git
 cd aihwkit
 python setup.py build_ext --inplace -j16 \
     -DUSE_HIP=ON -DUSE_CUDA=OFF \
@@ -285,9 +286,9 @@ and `-DRPU_CXX_STANDARD=20` for recent PyTorch headers.
 
 On Windows, ROCm comes from the ROCm Python packages. In a virtual environment,
 install PyTorch with the `device-gfx<target>` extra for your GPU, the ROCm SDK
-and the build tools, then build from an x64 Native Tools Command Prompt for
-Visual Studio with the SDK's `clang-cl` as the C, C++ and HIP compiler and the
-SDK's OpenBLAS:
+and the build tools, then build in the `aihwkit` checkout cloned above, from an
+x64 Native Tools Command Prompt for Visual Studio with the SDK's `clang-cl` as
+the C, C++ and HIP compiler and the SDK's OpenBLAS:
 
 ```bat
 pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1151]" "rocm[libraries,devel]"
