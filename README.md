@@ -292,7 +292,7 @@ the C, C++ and HIP compiler and the SDK's OpenBLAS:
 
 ```bat
 pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1151]" "rocm[libraries,devel]"
-pip install setuptools wheel scikit-build pybind11 cmake ninja mypy
+pip install setuptools wheel "scikit-build>=0.18.1,<0.19" pybind11 cmake ninja mypy
 for /f "delims=" %i in ('python -m rocm_sdk path --root') do set ROCM=%i
 for /f "delims=" %i in ('python -c "import torch; print(torch.utils.cmake_prefix_path)"') do set TORCH_CMAKE=%i
 python setup.py build_ext --inplace -j16 ^

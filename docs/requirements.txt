@@ -6,7 +6,7 @@ myst-parser
 matplotlib == 3.10
 lmfit
 # Dependencies needed for building the package
-scikit-build >= 0.18.1
+scikit-build >= 0.18.1, <0.19
 pybind11 >= 3.0.1
 torch == 2.13.0
 torchvision == 0.28.0
