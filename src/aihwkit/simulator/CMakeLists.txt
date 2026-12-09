@@ -50,8 +50,9 @@ install(TARGETS ${python_module_name} DESTINATION "src/aihwkit/simulator")
 set(RPU_STUBGEN stubgen)
 if (USE_HIP AND WIN32)
   # The stubgen script of the build environment is not on PATH unless that
-  # environment is activated; run it through the interpreter instead.
-  set(RPU_STUBGEN "${RPU_PYTHON_EXECUTABLE}" -m mypy.stubgen)
+  # environment is activated; run it through the interpreter instead. Call its
+  # entry point: "-m mypy.stubgen" fails with the compiled mypy from PyPI.
+  set(RPU_STUBGEN "${RPU_PYTHON_EXECUTABLE}" -c "from mypy.stubgen import main$<SEMICOLON> main()")
 endif()
 add_custom_command(TARGET ${python_module_name} POST_BUILD
   COMMAND ${RPU_STUBGEN} --module "src/aihwkit/simulator" --output .
