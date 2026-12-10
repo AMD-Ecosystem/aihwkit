@@ -325,7 +325,7 @@ The ROCm build has been validated against the CPU tiles on these GPUs:
 
 | GPU              | Architecture                | OS      | Tested                                               |
 | ---------------- | --------------------------- | ------- | ---------------------------------------------------- |
-| Instinct MI250X  | `gfx90a` (CDNA2, wave64)    | Linux   | source build, release wheels for Python 3.11 to 3.14 |
+| Instinct MI250   | `gfx90a` (CDNA2, wave64)    | Linux   | source build, release wheels for Python 3.11 to 3.14 |
 | Radeon Pro W7800 | `gfx1100` (RDNA3, wave32)   | Linux   | source build, release wheels for Python 3.11 to 3.14 |
 | Radeon 8060S     | `gfx1151` (RDNA3.5, wave32) | Windows | source build, a locally built wheel for Python 3.12  |
 
