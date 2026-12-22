@@ -51,6 +51,12 @@ if(USE_HIP)
     # every C++ exception raised into Python aborts the interpreter.
     if(CMAKE_HIP_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
       string(APPEND CMAKE_HIP_FLAGS " /EHsc /GR")
+      # ROCm's clang-cl applies /O2 and /O1 to the host compile only, so the
+      # device code of an optimized build is compiled at -O0. Pass the
+      # optimization level to the device compile as well.
+      string(APPEND CMAKE_HIP_FLAGS_RELEASE " /clang:-Xarch_device /clang:-O3")
+      string(APPEND CMAKE_HIP_FLAGS_RELWITHDEBINFO " /clang:-Xarch_device /clang:-O3")
+      string(APPEND CMAKE_HIP_FLAGS_MINSIZEREL " /clang:-Xarch_device /clang:-Os")
       # With two or more --offload-arch values, clang-cl writes every target's
       # device object to the /Fo path, so the device link reads one target's
       # code under another's name and fails. Name the object with -o instead.
