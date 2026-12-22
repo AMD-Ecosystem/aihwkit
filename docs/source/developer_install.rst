@@ -142,6 +142,8 @@ For an AMD GPU, set ``-DCMAKE_HIP_ARCHITECTURES`` to its ``gfx`` target instead
 
     $ rocminfo | grep -m1 -o 'gfx[0-9a-f]*'
 
+For the Windows commands, see :ref:`the ROCm part of the compilation flags <rocm-windows-build-label>`.
+
 This will produce a shared library under the ``src/aihwkit/simulator``
 directory, without installing the package.  For how to use the shared library see the :ref:`use-the-library` section below.
 
@@ -312,6 +314,37 @@ or if using ``cmake`` directly::
 
 Set ``-DCMAKE_HIP_ARCHITECTURES`` to your GPU's ``gfx`` target (for example
 ``gfx90a`` or ``gfx1100``).
+
+.. _rocm-windows-build-label:
+
+On Windows, ROCm comes from the ROCm Python packages, and the ROCm package index
+has Windows builds of PyTorch for the Python versions ``aihwkit`` supports. The
+build also needs Visual Studio 2022 or its Build Tools, installed with the
+"Desktop development with C++" workload (which brings the MSVC x64/x86 build
+tools and a Windows SDK). scikit-build 0.18 does not recognize the Visual Studio
+2026 compiler, so the build fails from a Visual Studio 2026 prompt.
+
+In an x64 Native Tools Command Prompt for VS 2022, activate a virtual
+environment, install PyTorch with the ``device-gfx<target>`` extra for your GPU,
+the ROCm SDK and the build tools, then build in the source checkout, with the
+SDK's ``clang-cl`` as the C, C++ and HIP compiler and the SDK's OpenBLAS::
+
+    > pip install --index-url https://stable.repo.amd.com/rocm/whl-next/ "torch[device-gfx1151]" "rocm[libraries,devel]"
+    > pip install setuptools wheel "scikit-build>=0.18.1,<0.19" pybind11 cmake ninja mypy
+    > for /f "delims=" %i in ('python -m rocm_sdk path --root') do set ROCM=%i
+    > for /f "delims=" %i in ('python -c "import torch; print(torch.utils.cmake_prefix_path)"') do set TORCH_CMAKE=%i
+    > python setup.py build_ext --inplace -j16 -DUSE_HIP=ON -DUSE_CUDA=OFF -DCMAKE_HIP_ARCHITECTURES=gfx1151 ^
+        "-DCMAKE_C_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe" ^
+        "-DCMAKE_CXX_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe" ^
+        "-DCMAKE_HIP_COMPILER=%ROCM%/lib/llvm/bin/clang-cl.exe" ^
+        "-DROCM_PATH=%ROCM%" "-DCMAKE_PREFIX_PATH=%TORCH_CMAKE%;%ROCM%;%ROCM%/lib/cmake" ^
+        -DRPU_BLAS=OpenBLAS "-DOpenBLAS_INCLUDE_DIR=%ROCM%/lib/host-math/include/openblas" ^
+        "-DOpenBLAS_LIB=%ROCM%/lib/host-math/lib/rocm-openblas.lib"
+
+Replace both occurrences of ``gfx1151`` with your GPU's ``gfx`` target, which
+``hipInfo | findstr gcnArchName`` shows. ``hipInfo`` comes with the ``rocm``
+package, so if you do not know the target yet, install ``rocm`` alone from the
+same index first.
 
 Passing other ``cmake`` flags
 """""""""""""""""""""""""""""
