@@ -6,4 +6,4 @@
 
 """Revision of the ROCm packages of this version; a fix release increases it."""
 
-REVISION = 0
+REVISION = 1
